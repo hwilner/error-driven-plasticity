@@ -94,6 +94,15 @@ class PublicBoundaryTest(unittest.TestCase):
 
         self.assertEqual(findings, ["blocked tracked path: results/example.txt"])
 
+    def test_boundary_rules_flag_a_blocked_suffix(self) -> None:
+        """Confirm path rules reject a suffix listed in ``BLOCKED_SUFFIXES``.
+
+        The ``.csv`` suffix is one of the prohibited suffixes, so a tracked
+        path carrying it is reported without the file ever being created.
+        """
+        findings = violations(ROOT, [Path("data.csv")])
+
+        self.assertEqual(findings, ["blocked tracked path: data.csv"])
     def test_boundary_rules_allow_a_documentation_path(self) -> None:
         """Confirm an allowed path without forbidden text produces no finding."""
         findings = violations(ROOT, [Path("README.md")])
