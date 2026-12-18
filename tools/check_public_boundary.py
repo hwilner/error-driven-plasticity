@@ -6,6 +6,15 @@ untracked directories and only opens tracked, regular files with approved text
 suffixes. In particular, it does not open local data, output, or download
 locations.
 
+Three owner-approved exemptions exist. Each is scoped to the rules its
+justification requires and is listed in "docs/RELEASE_BOUNDARY.md":
+
+* the generated illustration "docs/figures/<name>.png", which is waived from
+  the path-name and suffix rules;
+* the citation file "docs/INTRODUCTION.md", which is waived from the
+  reserved-identifier rule alone;
+* this scanner, which holds the pattern definitions it matches against.
+
 The numeric outcome claim rule judges a statement in prose. A number written
 as notation is a definition rather than a reported outcome, so the rule is
 evaluated against prose only; every other rule still judges the presence of
@@ -75,10 +84,10 @@ BLOCKED_TEXT = {
         r"\b(?:target\s+venue|ready\s+for\s+(?:external\s+)?review)\b",
         re.IGNORECASE,
     ),
-    # A reported value is a number whose digits do not run straight into
-    # an operand: the first lookahead rejects a trailing letter and the
-    # second rejects a decimal point that continues the number, so an
-    # expression is not read as a reported value.
+    # A reported value is a number whose digits do not run straight into an
+    # operand: the first lookahead rejects a trailing letter and the second
+    # rejects a decimal point that continues the number, so an expression is
+    # not read as a reported value.
     "numeric outcome claim": re.compile(
         r"\b[pr]\s*(?:=|<|>)\s*-?\d+(?:\.\d+)?(?![A-Za-z_])(?!\.\d)",
         re.IGNORECASE,
@@ -99,6 +108,14 @@ MATH_FENCE_PATTERN = re.compile(r"\x60{3}math\b.*?\x60{3}", re.DOTALL)
 MATH_INLINE_PATTERN = re.compile(r"\$\x60[^\x60]*\x60\$")
 MATH_INLINE_BARE_PATTERN = re.compile(r"\$[^\x60$\n]+\$")
 CODE_SPAN_PATTERN = re.compile(r"\x60[^\x60\n]+\x60")
+
+# Owner-approved exemptions, each scoped to the rules its justification
+# requires. The illustration pattern mirrors the "!docs/figures/*.png"
+# negation in ".gitignore": a PNG file directly in the illustration
+# directory, and nothing else.
+APPROVED_ILLUSTRATION_PATTERN = re.compile(r"^docs/figures/[^/]+\.png$")
+APPROVED_CITATION_PATH = Path("docs/INTRODUCTION.md")
+RESERVED_IDENTIFIER_RULE = "reserved identifier pattern"
 
 
 def tracked_paths(root: Path) -> list[Path]:
@@ -150,6 +167,35 @@ def prose_only(text: str) -> str:
     return blanked
 
 
+def applicable_text_rules(
+    relative_path: Path, scanner_path: Path
+) -> Mapping[str, re.Pattern[str]]:
+    """Return the text rules that apply to "relative_path".
+
+    Args:
+        relative_path: Repository-relative path of the inspected file.
+        scanner_path: Repository-relative path of this scanner.
+
+    Returns:
+        The rules that apply. An empty mapping means the file is not checked
+        against any text rule.
+    """
+    if relative_path == scanner_path:
+        # The scanner holds the forbidden-pattern definitions, so it is waived
+        # from every text rule and no rule can flag the rulebook.
+        return {}
+    if relative_path == APPROVED_CITATION_PATH:
+        # The citation file carries the formal reference identifiers that the
+        # boundary excludes, so it is waived from that rule alone; every other
+        # text rule still applies to it.
+        return {
+            name: pattern
+            for name, pattern in BLOCKED_TEXT.items()
+            if name != RESERVED_IDENTIFIER_RULE
+        }
+    return BLOCKED_TEXT
+
+
 def text_findings(
     label: str, text: str, rules: Mapping[str, re.Pattern[str]]
 ) -> list[str]:
@@ -175,6 +221,46 @@ def text_findings(
     return findings
 
 
+def is_utf8_text(candidate: Path) -> bool:
+    """Return True when the file at "candidate" holds UTF-8 text.
+
+    Args:
+        candidate: Path of the file in the working tree.
+
+    Returns:
+        True when the file decodes as UTF-8 text, otherwise False.
+    """
+    try:
+        candidate.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return False
+    return True
+
+
+def read_as_text(relative_path: Path, candidate: Path) -> bool:
+    """Return True when the tracked file should be read as text.
+
+    A file whose name or suffix marks it as text is always read. A tracked file
+    with no suffix is read only when its bytes decode as UTF-8 text, so an
+    extensionless binary file is not scanned as if it were prose.
+
+    Args:
+        relative_path: Repository-relative path of the tracked file.
+        candidate: Path of the file in the working tree.
+
+    Returns:
+        True when the file should be read as text.
+    """
+    if relative_path.name in TEXT_FILENAMES:
+        return True
+    suffix = relative_path.suffix.lower()
+    if suffix in TEXT_SUFFIXES:
+        return True
+    if suffix:
+        return False
+    return is_utf8_text(candidate)
+
+
 def violations(root: Path, paths: Iterable[Path]) -> list[str]:
     """Return public-boundary violations found in tracked paths and text.
 
@@ -190,8 +276,9 @@ def violations(root: Path, paths: Iterable[Path]) -> list[str]:
     scanner_path = Path(__file__).resolve().relative_to(root)
     for relative_path in paths:
         portable_path = relative_path.as_posix()
-        if portable_path.startswith("docs/figures/"):
-            # Owner-approved exemption: generated illustrations in docs/figures/.
+        if APPROVED_ILLUSTRATION_PATTERN.match(portable_path):
+            # Owner-approved generated illustration: waived from the path-name
+            # and suffix rules, and matching the .gitignore negation.
             continue
         if BLOCKED_PATH.search(portable_path) or relative_path.suffix.lower() in BLOCKED_SUFFIXES:
             findings.append(f"blocked tracked path: {portable_path}")
@@ -201,16 +288,14 @@ def violations(root: Path, paths: Iterable[Path]) -> list[str]:
         # A deleted tracked file has no current working-tree text to inspect.
         if not candidate.is_file() or candidate.is_symlink():
             continue
-        if relative_path.name not in TEXT_FILENAMES and relative_path.suffix.lower() not in TEXT_SUFFIXES:
-            continue
-        if relative_path == Path("docs/INTRODUCTION.md"):
-            continue
-        # The scanner contains its own forbidden-pattern definitions.
-        if relative_path == scanner_path:
+        if not read_as_text(relative_path, candidate):
             continue
 
+        rules = applicable_text_rules(relative_path, scanner_path)
+        if not rules:
+            continue
         text = candidate.read_text(encoding="utf-8", errors="replace")
-        findings.extend(text_findings(portable_path, text, BLOCKED_TEXT))
+        findings.extend(text_findings(portable_path, text, rules))
     return findings
 
 

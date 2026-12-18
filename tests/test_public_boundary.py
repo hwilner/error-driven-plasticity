@@ -47,6 +47,14 @@ def assemble_math(claim: str) -> str:
     return DOLLAR + TICK + claim + TICK + DOLLAR
 
 
+def assemble_contact() -> str:
+    """Return a contact-shaped string assembled from its parts.
+
+    Returns:
+        The assembled contact address.
+    """
+    return "person" + "@" + "example.org"
+
 class PublicBoundaryTest(unittest.TestCase):
     """Verify public-safe behavior without reading or writing research material."""
 
@@ -197,5 +205,60 @@ class PublicBoundaryTest(unittest.TestCase):
         self.assertEqual(findings, [])
 
 
+    def test_illustration_exemption_covers_only_the_approved_file(self) -> None:
+        """Confirm a prohibited file under the illustration directory is reported.
+
+        The illustration exemption covers the approved generated illustration
+        only, so a prohibited suffix placed under the illustration directory
+        is still reported.
+        """
+        findings = boundary.violations(ROOT, [Path("docs/figures/data.csv")])
+
+        self.assertEqual(findings, ["blocked tracked path: docs/figures/data.csv"])
+
+    def test_illustration_exemption_allows_the_approved_illustration(self) -> None:
+        """Confirm the approved generated illustration is not reported."""
+        findings = boundary.violations(ROOT, [Path("docs/figures/01-concept-schematic.png")])
+
+        self.assertEqual(findings, [])
+
+    def test_citation_file_keeps_the_other_text_rules(self) -> None:
+        """Confirm the citation waiver covers the reserved-identifier rule alone.
+
+        The citation file holds the formal reference identifiers the boundary
+        excludes, so that rule is waived for it. The remaining text rules must
+        still apply to the same file.
+        """
+        rules = boundary.applicable_text_rules(
+            Path("docs/INTRODUCTION.md"), Path("tools/check_public_boundary.py")
+        )
+
+        self.assertNotIn("reserved identifier pattern", rules)
+        self.assertIn("contact pattern", rules)
+        self.assertIn("numeric outcome claim", rules)
+
+    def test_citation_file_reports_a_contact_pattern(self) -> None:
+        """Confirm the citation file is still checked for a contact pattern."""
+        rules = boundary.applicable_text_rules(
+            Path("docs/INTRODUCTION.md"), Path("tools/check_public_boundary.py")
+        )
+
+        findings = boundary.text_findings(
+            "docs/INTRODUCTION.md", assemble_contact(), rules
+        )
+
+        self.assertEqual(len(findings), 1)
+        self.assertIn("contact pattern", findings[0])
+
+    def test_extensionless_text_file_is_read(self) -> None:
+        """Confirm a tracked file with no suffix is read when it holds text."""
+        self.assertTrue(boundary.read_as_text(Path("LICENSE"), ROOT / "LICENSE"))
+
+    def test_binary_file_is_not_read_as_text(self) -> None:
+        """Confirm a binary file is not read as if it were prose."""
+        illustration = ROOT / "docs/figures/01-concept-schematic.png"
+
+        self.assertFalse(boundary.read_as_text(Path("docs/figures/01-concept-schematic.png"), illustration))
+        self.assertFalse(boundary.is_utf8_text(illustration))
 if __name__ == "__main__":
     unittest.main()

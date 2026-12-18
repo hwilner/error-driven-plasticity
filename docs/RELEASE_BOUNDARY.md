@@ -34,6 +34,18 @@ other text rule judges the presence of content and is evaluated against the
 complete file text, so a contact pattern inside a math block is still
 reported.
 
+## Owner-approved exemptions
+
+Three paths are waived, each from the rules its justification requires and
+from no other rule. Every configured rule applies to every other tracked
+path.
+
+| Path | Rules waived | Reason |
+|---|---|---|
+| `docs/figures/<name>.png` | The path-name rule and the suffix rule. | The generated illustrations are part of the public documentation. The approved set is a PNG file directly in the illustration directory, matching the `.gitignore` negation that keeps those files tracked. |
+| `docs/INTRODUCTION.md` | The reserved identifier pattern rule. | The citation file carries the formal reference identifiers that the boundary excludes. Every other text rule still applies to it. |
+| `tools/check_public_boundary.py` | Every text rule. | The scanner holds the forbidden-pattern definitions it matches against, so no rule can flag the rulebook. The path and suffix rules still apply to it. |
+
 ## Review procedure
 
 Run the scanner before proposing a change:
