@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import check_public_boundary as boundary
 from src import SyntheticObservation, SyntheticPlasticityModel
+from check_test_count import check_quoted_counts, newest_record_count, register_claims
 
 # The scanner reads this test file too, so the example strings below are
 # assembled from their parts rather than written out. Spelled literally, each
@@ -260,5 +261,44 @@ class PublicBoundaryTest(unittest.TestCase):
 
         self.assertFalse(boundary.read_as_text(Path("docs/figures/01-concept-schematic.png"), illustration))
         self.assertFalse(boundary.is_utf8_text(illustration))
+class QuotedTestCountTest(unittest.TestCase):
+    """Verify the quoted test count is compared with the collected count."""
+
+    def test_matching_quote_is_not_reported(self) -> None:
+        """Confirm a quote that matches the collected count is accepted."""
+        findings = check_quoted_counts({"docs/RESULTS.md": [18]}, 18)
+
+        self.assertEqual(findings, [])
+
+    def test_disagreeing_quote_is_reported(self) -> None:
+        """Confirm a quote that disagrees with the collected count is reported."""
+        findings = check_quoted_counts({"docs/RESULTS.md": [6]}, 18)
+
+        self.assertEqual(len(findings), 1)
+        self.assertIn("docs/RESULTS.md quotes 6 tests", findings[0])
+
+    def test_missing_quote_is_reported(self) -> None:
+        """Confirm the check refuses to pass when no document quotes a count."""
+        findings = check_quoted_counts({}, 18)
+
+        self.assertEqual(len(findings), 1)
+        self.assertIn("pass vacuously", findings[0])
+
+    def test_register_quote_is_read_from_the_documented_phrasing(self) -> None:
+        """Confirm the register quote is read from the phrasing it uses."""
+        row = (
+            "| Data-free test suite (`tests/test_public_boundary.py`) | Implemented |"
+            " 18 tests; see the validation record (Table 3) |"
+        )
+
+        self.assertEqual(register_claims(row), [18])
+
+    def test_newest_record_count_is_the_last_quoted_count(self) -> None:
+        """Confirm the newest dated record supplies the count of the log."""
+        log = "| Tests passed | **6** |" + chr(10) + "| Tests passed | **18** |"
+
+        self.assertEqual(newest_record_count(log), 18)
+        self.assertIsNone(newest_record_count("no count here"))
+
 if __name__ == "__main__":
     unittest.main()

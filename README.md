@@ -46,6 +46,7 @@ The generated values are illustrative synthetic values, not measurements.
 ```bash
 python tools/check_public_boundary.py
 python -m unittest discover -s tests -v
+python tools/check_test_count.py
 ```
 
 ### Contents
@@ -55,11 +56,12 @@ python -m unittest discover -s tests -v
 | `src/synthetic_model.py` | Standard-library synthetic model utilities. |
 | `tests/test_public_boundary.py` | Tests for the synthetic summary and boundary rules. |
 | `tools/check_public_boundary.py` | Checks tracked paths and text for public-boundary violations. |
+| `tools/check_test_count.py` | Collects the data-free test suite and compares it with the quoted test count. |
 | `docs/` | Research status, methods scope, deferred directions, and contribution guidance. |
 
 ### Mapped plan
 
-Work is tracked as atomic GitHub issues with dependency notes (21 issues; number 18 is unused in this tracker). Open chains: the README-wording integration #15 and the test-integration verification #16 are review cards whose prerequisites are now closed, except that #16 still waits on the open scanner-suffix test #13; the gated planning umbrella #17 decomposes into drafting cards #19, #20, and #21; #22 is a free-standing Phase-2 vectorization proposal.
+Work is tracked as atomic GitHub issues with dependency notes; the table below lists them, and number 18 is unused in this tracker. Open chains: the README-wording integration #15 and the test-integration verification #16 are review cards whose prerequisites are now closed, the scanner-suffix test #13 among them; the gated planning umbrella #17 decomposes into drafting cards #19, #20, and #21; #22 is a free-standing Phase-2 vectorization proposal; and the scanner, exemption, and workflow cards #24, #25, and #26 were closed by the daily sweep of 2026-12-18.
 
 | Issue | Size | Task | Depends on |
 |---|---|---|---|
@@ -75,7 +77,7 @@ Work is tracked as atomic GitHub issues with dependency notes (21 issues; number
 | #10 | XS | Contributor-facing acceptance criteria for summary safeguards | — (closed) |
 | #11 | XS | Data-free test for nonpositive generation counts | — (closed) |
 | #12 | S | Data-free test for a no-variation summary input | — (closed) |
-| #13 | XS | Scanner test for a prohibited file suffix | — (open) |
+| #13 | XS | Scanner test for a prohibited file suffix | — (closed) |
 | #14 | XS | Clarify synthetic status of observation fields in the model docstring | — (closed) |
 | #15 | S | Integrate completed synthetic-scope wording into the README status | #8, #9, #10 (all closed — prerequisites complete) |
 | #16 | S | Verify integration of the completed data-free test additions | #11, #12 (closed), #13 (open — still blocked) |
@@ -84,10 +86,13 @@ Work is tracked as atomic GitHub issues with dependency notes (21 issues; number
 | #20 | XS | Draft the outcome-handling statement | child of #17 |
 | #21 | XS | Draft the data-boundary and gate-approval requirement | child of #17 |
 | #22 | — | Phase 2: vectorized differentiable simulation (sparse COO + JAX/TorchDynamo) | none (free-standing proposal) |
+| #24 | S | Make the numeric-outcome rule judge prose so the documented validation command passes | — (closed) |
+| #25 | S | Scope each scanner exemption to the rules its justification requires and read every tracked text file | — (closed) |
+| #26 | S | Run the documented validation commands in CI and keep the quoted test count honest | — (closed) |
 
 ## Results
 
-The result to date is software-level only: the synthetic generator and summary behave as specified, and the boundary scanner detects the documented classes of prohibited paths. No empirical analysis has been run, so there is no observed positive, negative, or null plasticity result. The association in generated values is constructed by the model and must not be interpreted as empirical support.
+The result to date is software-level only: the synthetic generator and summary behave as specified, and the boundary scanner detects the documented classes of prohibited paths while accepting the repository own model notation. No empirical analysis has been run, so there is no observed positive, negative, or null plasticity result. The association in generated values is constructed by the model and must not be interpreted as empirical support.
 
 **Table 1. Research status.** Completed work and its outcome; the empirical-analysis row records the current absence of any observed result.
 
@@ -95,12 +100,12 @@ The result to date is software-level only: the synthetic generator and summary b
 |---|---|
 | Seed-controlled synthetic observation generator | Implemented; equal seeds generate repeatable in-memory sequences. |
 | Synthetic association summary | Implemented for generated values and guarded against insufficient observations or zero variation. |
-| Boundary and unit tests | Passed for the defined synthetic behaviors and prohibited-path checks. |
+| Boundary and unit tests | Passed for the defined synthetic behaviors, the prohibited-path and prohibited-suffix checks, and the scoping of each scanner exemption. |
 | Empirical plasticity analysis | Not implemented; the repository contains no observed data, benchmark, figure, or empirical outcome. |
 
 **Current conclusion:** the repository provides a working **synthetic conceptual model**, not evidence that error-driven plasticity occurs in a biological system. It has no empirical success or failure result to report.
 
-The qualitative results register — component status, software-safeguard record, validation record, and the pre-registered tables gated on issue #17 — is maintained in [docs/RESULTS.md](docs/RESULTS.md). Discussion and interpretation limits are in [Current results and discussion](docs/CURRENT_RESULTS_AND_DISCUSSION.md). The root `results.md` is an auto-generated software-verification log and is maintained by the verification workflow, not by hand.
+The qualitative results register — component status, software-safeguard record, validation record, and the pre-registered tables gated on issue #17 — is maintained in [docs/RESULTS.md](docs/RESULTS.md). Discussion and interpretation limits are in [Current results and discussion](docs/CURRENT_RESULTS_AND_DISCUSSION.md). The root `results.md` is a software-verification log that keeps one dated record per executed run; each record states what the run does not establish.
 
 ## Contributing
 
