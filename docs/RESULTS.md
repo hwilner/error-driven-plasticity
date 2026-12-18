@@ -48,6 +48,8 @@ scientific result.
 | 2026-11-02 | `main` (auto-generated log, root `results.md`) | `pytest -q` | 6 passed, 0 failed; Python 3.11, CPU-only |
 | 2026-12-03 | `main` at `610097f` (clean-room reconstruction, this register's commit run) | `python -m unittest discover -s tests -v` and `python tools/check_public_boundary.py` | 6 passed, 0 failed; scanner passed; Python 3.12, CPU-only |
 | 2026-12-03 | `fix/scanner-numeric-outcome-claim-math-false-positive` at `42d4aba` | not run here | Deferred — the branch is under review as open pull request #23 (scanner false-positive fixes); its suite runs with that review, and this register does not pre-empt it |
+| 2026-12-18 | `main` at `6c3908d` (merge of the daily sweep of 2026-12-18) | `python -m unittest discover -s tests -v`, `python tools/check_public_boundary.py`, `python tools/check_test_count.py` | 23 passed, 0 failed; scanner passed; count check passed; Python 3.10, 3.11, and 3.12, CPU-only (CI run 50245534678) |
+| 2026-12-18 | `main` at `6c3908d` | not applicable | Superseded: the scanner false positive that pull request #23 addressed is fixed on `main` by issue #24, so that pull request no longer needs to be rebased |
 
 ## Pre-registered tables (shells)
 

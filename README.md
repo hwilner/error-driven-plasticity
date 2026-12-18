@@ -49,6 +49,8 @@ python -m unittest discover -s tests -v
 python tools/check_test_count.py
 ```
 
+The same three commands run on every push to `main` and on every pull request, on Python 3.10, 3.11, and 3.12 (`.github/workflows/ci.yml`).
+
 ### Contents
 
 | Path | Purpose |
