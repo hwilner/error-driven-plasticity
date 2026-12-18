@@ -11,14 +11,16 @@ These behaviors exist and are covered by tests or by the boundary scanner:
 1. **Seed-controlled synthetic generation.** `SyntheticPlasticityModel(seed=...)` owns a private pseudorandom generator (`random.Random(seed)`). `generate_observations(count)` returns `count` frozen `SyntheticObservation` records, each pairing an `error_signal` drawn uniformly from -1.0 to 1.0 with a `plasticity_index` computed as `0.4 * error_signal` plus Gaussian noise (mean 0, standard deviation 0.25). Equal seeds and equal calls produce equal in-memory sequences; `tests/test_public_boundary.py::test_synthetic_generation_is_repeatable_for_equal_seeds` verifies this.
 2. **Input validation on generation.** `generate_observations` raises `ValueError` for `count <= 0`.
 3. **A guarded association summary.** `summarize_association` returns the two means and the Pearson correlation coefficient of the supplied synthetic values. It raises `ValueError` when fewer than two observations are supplied and when either field has zero variation (which would force a division by zero). The insufficient-input guard is covered by `test_summary_requires_multiple_observations`.
-4. **A public-boundary scanner.** `tools/check_public_boundary.py` lists tracked files via `git ls-files`, flags prohibited path names (for example `results/`, `data/`, `figures/`) and prohibited file suffixes (for example `.csv`, `.png`, `.ipynb`), and scans approved text files for contact patterns, reserved identifier patterns, unsupported scope claims, and numeric outcome claims. Tests cover one blocked path and one allowed path.
+4. **A public-boundary scanner.** `tools/check_public_boundary.py` lists tracked files via `git ls-files`, flags prohibited path names (for example `results/`, `data/`, `figures/`) and prohibited file suffixes (for example `.csv`, `.png`, `.ipynb`), and scans approved text files for contact patterns, reserved identifier patterns, unsupported scope claims, and numeric outcome claims. A tracked file with no suffix is read when it holds UTF-8 text, so an extensionless file is not skipped silently. The numeric outcome claim rule is evaluated against prose only, so rendered mathematics and inline code spans are not read as claims, while every other text rule is evaluated against the complete file text. Each owner-approved exemption is scoped to the rules its justification requires and is listed in `docs/RELEASE_BOUNDARY.md`. Tests cover the blocked path, the blocked suffix, the allowed path, the prose and notation forms of the numeric rule, the scoping of each exemption, and the quoted test count.
 5. **Standard-library-only, in-memory-only operation.** The model never reads or writes files, downloads anything, or touches a network. `docs/METHODS_SCOPE.md` documents this scope; `docs/RELEASE_BOUNDARY.md` defines what may be tracked.
+6. **Automated validation.** A workflow runs the validation commands on Python 3.10, 3.11, and 3.12, and `tools/check_test_count.py` collects the suite and compares the count this repository quotes with the count the suite collects. The check refuses to pass when no document quotes a count at all, and the dated records in the verification log are exempt because they state what was true at their own revision.
 
 Validation commands that must pass before any change is proposed:
 
 ```bash
 python tools/check_public_boundary.py
 python -m unittest discover -s tests -v
+python tools/check_test_count.py
 ```
 
 ## Intended
@@ -29,7 +31,7 @@ These are planned or open, not implemented. Each item links to its tracking issu
 2. **Documentation clarifications** (issues #8, #9, #10, #14, #15): a seed-repeatability walkthrough, clearer constructed-association wording, contributor-facing acceptance criteria for summary safeguards, and a docstring clarification for `SyntheticObservation`.
 3. **A gated empirical-evaluation plan** (issue #17): planning only. Any future empirical work must predefine the setting, measures, inclusion rules, analysis, and interpretation limits, and requires the maintainer-scientific-owner approval gate plus a separate appropriate location. Observed material stays out of this public repository regardless of outcome.
 
-There is currently **no** data ingestion, no benchmark, no figure pipeline, no provenance layer, and no result-reporting workflow — and there will not be one in this tree without an explicit boundary change (see `docs/DEFERRED_AND_DROPPED_DIRECTIONS.md`).
+There is currently **no** data ingestion, no benchmark, no figure pipeline, no provenance layer, and no result-reporting workflow for empirical findings — the workflow in `.github/workflows/ci.yml` runs the software validation commands only, and reports nothing about plasticity — and there will not be one in this tree without an explicit boundary change (see `docs/DEFERRED_AND_DROPPED_DIRECTIONS.md`).
 
 ## Design decisions and why
 
@@ -43,7 +45,7 @@ There is currently **no** data ingestion, no benchmark, no figure pipeline, no p
 
 **Fail loudly on underspecified input.** The summary raises `ValueError` instead of guessing for too few observations or zero variation. Why: in a teaching codebase, a wrong number is worse than an exception; the guards also document, in executable form, what a correlation requires to be meaningful.
 
-**A conservative static scanner, plus human review.** The scanner blocks known-dangerous paths, suffixes, and text patterns. Why: most boundary accidents are mechanical (a stray `.csv`, a `results/` folder), and catching them automatically frees review time for judgment calls the scanner explicitly does not make.
+**A conservative static scanner, plus human review.** The scanner blocks known-dangerous paths, suffixes, and text patterns. Why: most boundary accidents are mechanical (a stray `.csv`, a `results/` folder), and catching them automatically frees review time for judgment calls the scanner explicitly does not make. Each owner-approved exemption is scoped to the rules its justification requires and is documented, so a waiver cannot quietly disable the other rules.
 
 ### Currently undecided — options and selection rule
 

@@ -5,9 +5,8 @@ This file is the repository's paper-style results register. Because the
 generated outputs, and result-bearing analysis from this public tree, the
 register is **qualitative-only**: it records software-level outcomes and
 pre-registered plan structure, never observed values. The root `results.md`
-is an auto-generated software-verification log and is maintained by the
-verification workflow, not by hand; this register cites it rather than
-duplicating it.
+is a software-verification log that keeps one dated record per executed run; this
+register cites it rather than duplicating it.
 
 ## Completed tables
 
@@ -21,7 +20,7 @@ empirical claim is supported.
 | Seed-controlled synthetic observation generator (`SyntheticPlasticityModel.generate_observations`) | Implemented | Equal seeds and equal calls produce equal in-memory sequences (repeatability test) |
 | Guarded association summary (`SyntheticPlasticityModel.summarize_association`) | Implemented | Returns means and a linear association coefficient; rejects underspecified input (guard tests, Table 2) |
 | Public-boundary scanner (`tools/check_public_boundary.py`) | Implemented | Flags prohibited tracked paths, suffixes, and text patterns (scanner tests) |
-| Data-free test suite (`tests/test_public_boundary.py`) | Implemented | Six tests; see the validation record (Table 3) |
+| Data-free test suite (`tests/test_public_boundary.py`) | Implemented | 23 tests; see the validation record (Table 3) |
 | Empirical plasticity evaluation | Not implemented | No data ingestion, benchmark, provenance layer, or result-reporting workflow exists in this tree; gated on issue #17 |
 
 **Table 2. Software-safeguard record.** Input and boundary safeguards, the
@@ -34,7 +33,11 @@ checks on synthetic values; they are not evidence about observed plasticity.
 | Fewer than two observations | `summarize_association` raises `ValueError` | `test_summary_requires_multiple_observations` |
 | Zero variation in either field | `summarize_association` raises `ValueError` before division by zero | `test_summary_requires_variation_in_each_field` |
 | Prohibited tracked path | Scanner reports a blocked-path finding | `test_boundary_rules_flag_a_blocked_path` |
+| Prohibited tracked suffix | Scanner reports a blocked-path finding for a listed prohibited suffix | `test_boundary_rules_flag_a_blocked_suffix` |
 | Allowed documentation path | Scanner reports no finding | `test_boundary_rules_allow_a_documentation_path` |
+| Numeric outcome claim in prose | The scanner reports a claim written in prose, and does not report rendered mathematics or a number whose digits run into an operand | `test_numeric_rule_reports_a_prose_claim`, `test_numeric_rule_ignores_rendered_mathematics`, `test_numeric_rule_ignores_a_number_running_into_an_operand` |
+| Scoped scanner exemptions | Each owner-approved exemption is waived from the rules its justification requires, and every other rule still applies to the exempted path | `test_illustration_exemption_covers_only_the_approved_file`, `test_citation_file_keeps_the_other_text_rules` |
+| Quoted test count | The count this register quotes is compared with the count the suite collects, and the check refuses to pass when no count is quoted at all | `test_disagreeing_quote_is_reported`, `test_missing_quote_is_reported` |
 
 **Table 3. Validation record.** Each row is one executed run of the cheap
 validation suite. Test success is a software-consistency statement, never a

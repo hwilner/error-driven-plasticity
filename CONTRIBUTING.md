@@ -42,12 +42,13 @@ Do not add data files, derived outputs, figures or figure specifications, notebo
 1. Create a focused branch in your own checkout.
 2. Make the smallest change that addresses the issue.
 3. Add or update a data-free test when behavior changes.
-4. Run the boundary scanner and standard-library test suite.
+4. Run the boundary scanner, the standard-library test suite, and the quoted test count check.
 5. Open a pull request that explains the scope of the change and any limitations.
 
 ```bash
 python tools/check_public_boundary.py
 python -m unittest discover -s tests -v
+python tools/check_test_count.py
 ```
 
 ## Code and documentation style
