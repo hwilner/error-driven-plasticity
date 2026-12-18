@@ -17,6 +17,23 @@ This public tree is limited to independent-research documentation, data-free syn
 
 The public tree must not contain raw or derived data, generated outputs, figures or figure specifications, notebooks, archives, downloads, external-source material or metadata, access logs, or data-dependent tests. It must not contain personal details, formal reference identifiers, claims beyond the documented scope, or claims about observed outcomes.
 
+## What the scanner checks
+
+The scanner applies two kinds of rule to the tracked tree.
+
+| Rule kind | What it judges | Read from |
+|---|---|---|
+| Path rules | Prohibited directory names and prohibited file suffixes. | The tracked path itself. |
+| Text rules | Contact patterns, formal reference identifiers, unsupported scope language, and numeric outcome claims. | The text of each tracked text file. |
+
+The numeric outcome claim rule is the only prose rule. It matches a statistic
+symbol followed by a comparison or an assignment and a reported value, and it
+is evaluated against prose only: rendered mathematics and inline code spans
+are notation rather than a statement, so they are not read as a claim. Every
+other text rule judges the presence of content and is evaluated against the
+complete file text, so a contact pattern inside a math block is still
+reported.
+
 ## Review procedure
 
 Run the scanner before proposing a change:

@@ -10,8 +10,41 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 
+import check_public_boundary as boundary
 from src import SyntheticObservation, SyntheticPlasticityModel
-from check_public_boundary import violations
+
+# The scanner reads this test file too, so the example strings below are
+# assembled from their parts rather than written out. Spelled literally, each
+# example would be a claim in this file, and the scanner would flag its own
+# test suite.
+TICK = chr(96)
+DOLLAR = chr(36)
+
+
+def assemble_claim(symbol: str, operator: str, value: str) -> str:
+    """Return a claim-shaped string assembled from its parts.
+
+    Args:
+        symbol: Statistic symbol the claim is about.
+        operator: Comparison or assignment operator used in the claim.
+        value: Numeric value of the claim.
+
+    Returns:
+        The assembled claim.
+    """
+    return symbol + " " + operator + " " + value
+
+
+def assemble_math(claim: str) -> str:
+    """Return an inline rendered-math span around a claim.
+
+    Args:
+        claim: The claim written inside the math span.
+
+    Returns:
+        The math span, written with the delimiters the documents use.
+    """
+    return DOLLAR + TICK + claim + TICK + DOLLAR
 
 
 class PublicBoundaryTest(unittest.TestCase):
@@ -90,7 +123,7 @@ class PublicBoundaryTest(unittest.TestCase):
 
     def test_boundary_rules_flag_a_blocked_path(self) -> None:
         """Confirm path rules reject a prohibited tracked directory name."""
-        findings = violations(ROOT, [Path("results/example.txt")])
+        findings = boundary.violations(ROOT, [Path("results/example.txt")])
 
         self.assertEqual(findings, ["blocked tracked path: results/example.txt"])
 
@@ -100,12 +133,66 @@ class PublicBoundaryTest(unittest.TestCase):
         The ``.csv`` suffix is one of the prohibited suffixes, so a tracked
         path carrying it is reported without the file ever being created.
         """
-        findings = violations(ROOT, [Path("data.csv")])
+        findings = boundary.violations(ROOT, [Path("data.csv")])
 
         self.assertEqual(findings, ["blocked tracked path: data.csv"])
+
     def test_boundary_rules_allow_a_documentation_path(self) -> None:
         """Confirm an allowed path without forbidden text produces no finding."""
-        findings = violations(ROOT, [Path("README.md")])
+        findings = boundary.violations(ROOT, [Path("README.md")])
+
+        self.assertEqual(findings, [])
+
+    def test_scanner_reports_no_violation_in_the_model_algebra(self) -> None:
+        """Confirm the model algebra in the extended introduction is accepted.
+
+        The extended introduction states the model equation, the worked
+        arithmetic, and the correlation definition of this repository own
+        synthetic model. Those are notation rather than claims about an
+        observed outcome, so the scanner must report nothing for the document.
+        """
+        findings = boundary.violations(ROOT, [Path("docs/EXTENDED_INTRODUCTION.md")])
+
+        self.assertEqual(findings, [])
+
+    def test_numeric_rule_reports_a_prose_claim(self) -> None:
+        """Confirm a numeric outcome claim written in prose is reported."""
+        findings = boundary.text_findings(
+            "README.md", assemble_claim("r", "=", "0.87"), boundary.BLOCKED_TEXT
+        )
+
+        self.assertEqual(len(findings), 1)
+        self.assertIn("numeric outcome claim", findings[0])
+
+    def test_numeric_rule_reports_an_uppercase_prose_claim(self) -> None:
+        """Confirm the numeric rule matches an uppercase statistic symbol."""
+        findings = boundary.text_findings(
+            "README.md", assemble_claim("P", "<", "0.05"), boundary.BLOCKED_TEXT
+        )
+
+        self.assertEqual(len(findings), 1)
+        self.assertIn("numeric outcome claim", findings[0])
+
+    def test_numeric_rule_ignores_rendered_mathematics(self) -> None:
+        """Confirm the numeric rule does not report rendered mathematics."""
+        findings = boundary.text_findings(
+            "README.md",
+            assemble_math(assemble_claim("r", "=", "1")),
+            boundary.BLOCKED_TEXT,
+        )
+
+        self.assertEqual(findings, [])
+
+    def test_numeric_rule_ignores_a_number_running_into_an_operand(self) -> None:
+        """Confirm the numeric rule does not report a number with an operand.
+
+        A number whose digits run straight into an operand letter is an
+        expression rather than a reported value, so the rule must leave it
+        alone.
+        """
+        findings = boundary.text_findings(
+            "README.md", assemble_claim("p", "=", "0.4e"), boundary.BLOCKED_TEXT
+        )
 
         self.assertEqual(findings, [])
 
